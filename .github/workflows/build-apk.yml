@@ -23,22 +23,23 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
-      - name: Preparar proyecto web y Capacitor
+      - name: Preparar proyecto web y Capacitor 6
         run: |
           mkdir -p www
           cp index.html www/index.html
           npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npm install @capacitor/core@6.2.0 @capacitor/cli@6.2.0 @capacitor/android@6.2.0
           npx cap init "Revolico Camaguey" "com.camaguey.revolico" --web-dir www
           npx cap add android
           npx cap sync android
 
-      - name: Aceptar licencias y compilar APK Debug
+      - name: Preparar SDK y compilar APK Debug
         run: |
           yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0" >/dev/null 2>&1 || true
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug --no-daemon
 
       - name: Subir APK listo para descargar
         uses: actions/upload-artifact@v4
