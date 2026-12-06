@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Revolico Camagüey</title>
+  <style>
+    :root {
+      --bg: #f4f6f5;
+      --card: #ffffff;
+      --primary: #146c43;
+      --primary-dark: #0f5132;
+      --accent: #d97706;
+      --danger: #dc2626;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 72px; }
+    header {
+      background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+      color: #fff; padding: 14px 16px; position: sticky; top: 0; z-index: 20;
+      display: flex; justify-content: space-between; align-items: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    }
+    header h1 { margin: 0; font-size: 1.15rem; }
+    header small { opacity: 0.9; font-size: 0.78rem; }
+    .container { max-width: 680px; margin: 14px auto; padding: 0 12px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    input, textarea, select, button {
+      width: 100%; padding: 11px 12px; border-radius: 8px; border: 1px solid var(--border);
+      font-size: 0.98rem; margin-top: 6px; margin-bottom: 10px;
+    }
+    textarea { min-height: 85px; resize: vertical; }
+    button {
+      background: var(--primary); color: #fff; border: none; font-weight: 600; cursor: pointer;
+    }
+    button:hover { background: var(--primary-dark); }
+    button.secondary { background: #e5e7eb; color: var(--text); }
+    button.danger { background: var(--danger); color: #fff; }
+    button.warn { background: var(--accent); color: #fff; }
+    .badge {
+      display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 0.75rem;
+      font-weight: 600; background: #e6f4ea; color: var(--primary-dark);
+    }
+    .price { font-size: 1.15rem; font-weight: 700; color: var(--primary-dark); }
+    .meta { color: var(--muted); font-size: 0.82rem; margin-top: 4px; }
+    .notice {
+      background: #fffbeb; border: 1px solid #fcd34d; color: #92400e;
+      padding: 10px 12px; border-radius: 8px; font-size: 0.86rem; margin-bottom: 12px;
+    }
+    .alert-banner {
+      background: #fef2f2; border: 1px solid #fca5a5; color: #991b1b;
+      padding: 12px; border-radius: 10px; margin-bottom: 12px; font-weight: 600;
+    }
+    .photos-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin: 10px 0;
+    }
+    .photos-grid img {
+      width: 100%; height: 150px; object-fit: cover; border-radius: 8px; background: #eee;
+    }
+    .more-badge {
+      position: relative;
+    }
+    .more-overlay {
+      position: absolute; inset: 0; background: rgba(0,0,0,0.55); color: #fff;
+      display: flex; align-items: center; justify-content: center; font-size: 1.4rem;
+      font-weight: 700; border-radius: 8px;
+    }
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; background: #fff;
+      border-top: 1px solid var(--border); display: flex; z-index: 20;
+    }
+    .bottom-nav button {
+      margin: 0; border-radius: 0; background: transparent; color: var(--muted);
+      padding: 10px 6px; font-size: 0.85rem;
+    }
+    .bottom-nav button.active {
+      color: var(--primary-dark); border-top: 3px solid var(--primary); font-weight: 700;
+    }
+    .row-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .row-actions button { width: auto; flex: 1; min-width: 90px; padding: 8px 10px; font-size: 0.85rem; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Revolico Camagüey</h1>
+      <small id="sessionLabel">Invitado</small>
+    </div>
+    <button id="logoutBtn" class="secondary hidden" style="width:auto;margin:0;padding:6px 10px;font-size:0.8rem;" onclick="logout()">Salir</button>
+  </header>
+
+  <div class="container">
+    <div id="userAlertBox" class="alert-banner hidden"></div>
+
+    <!-- AUTH VIEW -->
+    <section id="authView" class="card">
+      <h2 id="authTitle" style="margin-top:0;">Iniciar sesión</h2>
+      <label>Número de teléfono</label>
+      <input id="authPhone" type="tel" placeholder="Ej. 55037837" autocomplete="tel" />
+      <label>Contraseña o PIN</label>
+      <input id="authPass" type="password" placeholder="Tu contraseña o PIN" />
+      <button id="authSubmitBtn" onclick="submitAuth()">Entrar</button>
+      <button class="secondary" onclick="toggleAuthMode()" id="authSwitchBtn">¿No tienes cuenta? Regístrate</button>
+      <p class="meta" id="authMsg"></p>
+    </section>
+
+    <!-- FEED VIEW -->
+    <section id="feedView" class="hidden">
+      <input id="searchInput" type="search" placeholder="Buscar en Revolico Camagüey..." oninput="renderPosts()" />
+      <div id="postsList"></div>
+    </section>
+
+    <!-- CREATE POST VIEW -->
+    <section id="createView" class="hidden">
+      <div class="card">
+        <h2 style="margin-top:0;">Nueva publicación</h2>
+        <div class="notice">
+          Tu publicación estará activa durante <strong>7 días</strong>. Si en ese tiempo no logras vender el producto, se eliminará automáticamente para mantener la app actualizada y tendrás que volver a publicarlo si aún deseas venderlo.
+        </div>
+        <label>Título</label>
+        <input id="postTitle" type="text" placeholder="¿Qué vendes o buscas?" />
+        <div style="display:flex;gap:8px;">
+          <div style="flex:2;">
+            <label>Precio</label>
+            <input id="postPrice" type="number" step="any" placeholder="Ej. 15000" />
+          </div>
+          <div style="flex:1;">
+            <label>Moneda</label>
+            <select id="postCurrency">
+              <option value="CUP">CUP</option>
+              <option value="USD">USD</option>
+              <option value="MLC">MLC</option>
+            </select>
+          </div>
+        </div>
+        <label>Descripción y contacto directo</label>
+        <textarea id="postDesc" placeholder="Detalles del producto, estado, precio negociable y cómo contactarte..."></textarea>
+        <label>Fotos (se comprimen automáticamente)</label>
+        <input id="postPhotos" type="file" accept="image/*" multiple />
+        <button id="publishBtn" onclick="createPost()">Publicar anuncio</button>
+        <p class="meta" id="createMsg"></p>
+      </div>
+    </section>
+
+    <!-- ADMIN VIEW -->
+    <section id="adminView" class="hidden">
+      <div class="card">
+        <h2 style="margin-top:0;">Panel de Administración</h2>
+        <h3>Usuarios</h3>
+        <div id="adminUsersList"></div>
+      </div>
+    </section>
+  </div>
+
+  <nav id="bottomNav" class="bottom-nav hidden">
+    <button id="navFeed" class="active" onclick="switchTab('feed')">Inicio</button>
+    <button id="navCreate" onclick="switchTab('create')">Publicar</button>
+    <button id="navAdmin" class="hidden" onclick="switchTab('admin')">Admin</button>
+  </nav>
+
+  <script type="module">
+    import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+    const SUPABASE_URL = 'https://crcbpcbwccjkdefmbbin.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_FIeGXacDCcmKm7JOdu0wHA_9ta2r62_';
+    const ADMIN_PHONES = ['55037837', '56999077'];
+
+    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let currentUser = null;
+    let isRegisterMode = false;
+    let allPosts = [];
+
+    function cleanPhone(raw) {
+      return (raw || '').replace(/\D/g, '').replace(/^53(?=\d{8}$)/, '');
+    }
+
+    function isAdminPhone(phone) {
+      return ADMIN_PHONES.includes(cleanPhone(phone));
+    }
+
+    window.toggleAuthMode = () => {
+      isRegisterMode = !isRegisterMode;
+      document.getElementById('authTitle').textContent = isRegisterMode ? 'Crear cuenta' : 'Iniciar sesión';
+      document.getElementById('authSubmitBtn').textContent = isRegisterMode ? 'Solicitar acceso' : 'Entrar';
+      document.getElementById('authSwitchBtn').textContent = isRegisterMode
+        ? '¿Ya tienes cuenta? Inicia sesión'
+        : '¿No tienes cuenta? Regístrate';
+      document.getElementById('authMsg').textContent = '';
+    };
+
+    window.submitAuth = async () => {
+      const phone = cleanPhone(document.getElementById('authPhone').value);
+      const password = document.getElementById('authPass').value.trim();
+      const msgEl = document.getElementById('authMsg');
+      msgEl.textContent = '';
+
+      if (!phone || !password) {
+        msgEl.textContent = 'Escribe tu número de teléfono y tu contraseña o PIN.';
+        return;
+      }
+
+      const { data: existing, error: fetchErr } = await supabase
+        .from('usuarios')
+        .select('*')
+        .eq('telefono', phone)
+        .maybeSingle();
+
+      if (fetchErr) {
+        msgEl.textContent = 'Error de conexión: ' + fetchErr.message;
+        return;
+      }
+
+      if (isRegisterMode) {
+        if (existing) {
+          msgEl.textContent = 'Ese número ya está registrado.';
+          return;
+        }
+        const adminFlag = isAdminPhone(phone);
+        const initialStatus = adminFlag ? 'aprobado' : 'pendiente';
+        const { data: created, error: insErr } = await supabase
+          .from('usuarios')
+          .insert([{ telefono: phone, password, estado: initialStatus, es_admin: adminFlag }])
+          .select()
+          .single();
+
+        if (insErr) {
+          msgEl.textContent = 'No se pudo registrar: ' + insErr.message;
+          return;
+        }
+
+        if (adminFlag) {
+          loginSuccess(created);
+        } else {
+          msgEl.textContent = 'Solicitud enviada. Tu cuenta quedará activa cuando el administrador apruebe tu número.';
+        }
+        return;
+      }
+
+      // Login mode
+      if (!existing && isAdminPhone(phone)) {
+        const { data: adminCreated } = await supabase
+          .from('usuarios')
+          .insert([{ telefono: phone, password, estado: 'aprobado', es_admin: true }])
+          .select()
+          .single();
+        if (adminCreated) {
+          loginSuccess(adminCreated);
+          return;
+        }
+      }
+
+      if (!existing || existing.password !== password) {
+        msgEl.textContent = 'Número o contraseña incorrectos.';
+        return;
+      }
+
+      if (existing.estado === 'bloqueado') {
+        msgEl.textContent = 'Este número ha sido expulsado y bloqueado de Revolico Camagüey.';
+        return;
+      }
+
+      if (existing.estado !== 'aprobado' && !isAdminPhone(phone)) {
+        msgEl.textContent = 'Tu cuenta aún está pendiente de aprobación por el administrador.';
+        return;
+      }
+
+      loginSuccess(existing);
+    };
+
+    function loginSuccess(user) {
+      currentUser = user;
+      localStorage.setItem('rc_user', JSON.stringify(user));
+      document.getElementById('authView').classList.add('hidden');
+      document.getElementById('bottomNav').classList.remove('hidden');
+      document.getElementById('logoutBtn').classList.remove('hidden');
+      const adminUser = user.es_admin || isAdminPhone(user.telefono);
+      document.getElementById('sessionLabel').textContent =
+        `Tel: ${user.telefono}${adminUser ? ' · Admin' : ''}`;
+      document.getElementById('navAdmin').classList.toggle('hidden', !adminUser);
+
+      const alertBox = document.getElementById('userAlertBox');
+      if (user.alerta_activa) {
+        alertBox.textContent = 'Aviso del administrador: ' + user.alerta_activa;
+        alertBox.classList.remove('hidden');
+      } else {
+        alertBox.classList.add('hidden');
+      }
+
+      switchTab('feed');
+      loadPosts();
+      if (adminUser) loadAdminUsers();
+    }
+
+    window.logout = () => {
+      currentUser = null;
+      localStorage.removeItem('rc_user');
+      document.getElementById('authView').classList.remove('hidden');
+      document.getElementById('feedView').classList.add('hidden');
+      document.getElementById('createView').classList.add('hidden');
+      document.getElementById('adminView').classList.add('hidden');
+      document.getElementById('bottomNav').classList.add('hidden');
+      document.getElementById('logoutBtn').classList.add('hidden');
+      document.getElementById('userAlertBox').classList.add('hidden');
+      document.getElementById('sessionLabel').textContent = 'Invitado';
+    };
+
+    window.switchTab = (tab) => {
+      document.getElementById('feedView').classList.toggle('hidden', tab !== 'feed');
+      document.getElementById('createView').classList.toggle('hidden', tab !== 'create');
+      document.getElementById('adminView').classList.toggle('hidden', tab !== 'admin');
+      document.getElementById('navFeed').classList.toggle('active', tab === 'feed');
+      document.getElementById('navCreate').classList.toggle('active', tab === 'create');
+      document.getElementById('navAdmin').classList.toggle('active', tab === 'admin');
+      if (tab === 'feed') loadPosts();
+      if (tab === 'admin') loadAdminUsers();
+    };
+
+    async function compressImage(file, maxWidth = 900, quality = 0.72) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        const reader = new FileReader();
+        reader.onload = (e) => { img.src = e.target.result; };
+        img.onload = () => {
+          const scale = Math.min(1, maxWidth / img.width);
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          canvas.toBlob((blob) => resolve(blob || file), 'image/jpeg', quality);
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    window.createPost = async () => {
+      if (!currentUser) return;
+      const title = document.getElementById('postTitle').value.trim();
+      const price = parseFloat(document.getElementById('postPrice').value);
+      const currency = document.getElementById('postCurrency').value;
+      const desc = document.getElementById('postDesc').value.trim();
+      const files = Array.from(document.getElementById('postPhotos').files || []);
+      const msgEl = document.getElementById('createMsg');
+      const btn = document.getElementById('publishBtn');
+
+      if (!title || isNaN(price)) {
+        msgEl.textContent = 'Completa al menos el título y el precio.';
+        return;
+      }
+
+      btn.disabled = true;
+      msgEl.textContent = 'Subiendo publicación...';
+
+      const photoUrls = [];
+      for (let i = 0; i < files.length; i++) {
+        const compressed = await compressImage(files[i]);
+        const path = `${currentUser.telefono}/${Date.now()}_${i}.jpg`;
+        const { error: upErr } = await supabase.storage.from('fotos').upload(path, compressed, {
+          contentType: 'image/jpeg',
+          upsert: false
+        });
+        if (!upErr) {
+          const { data: pubData } = supabase.storage.from('fotos').getPublicUrl(path);
+          if (pubData?.publicUrl) photoUrls.push(pubData.publicUrl);
+        }
+      }
+
+      const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+      const { error: insErr } = await supabase.from('publicaciones').insert([{
+        usuario_id: currentUser.id,
+        telefono: currentUser.telefono,
+        titulo: title,
+        precio: price,
+        moneda: currency,
+        descripcion: desc,
+        fotos: photoUrls,
+        expires_at: expiresAt
+      }]);
+
+      btn.disabled = false;
+      if (insErr) {
+        msgEl.textContent = 'Error al publicar: ' + insErr.message;
+        return;
+      }
+
+      document.getElementById('postTitle').value = '';
+      document.getElementById('postPrice').value = '';
+      document.getElementById('postDesc').value = '';
+      document.getElementById('postPhotos').value = '';
+      msgEl.textContent = '';
+      switchTab('feed');
+    };
+
+    async function loadPosts() {
+      const nowIso = new Date().toISOString();
+      // Borra publicaciones vencidas (más de 7 días)
+      await supabase.from('publicaciones').delete().lt('expires_at', nowIso);
+
+      const { data, error } = await supabase
+        .from('publicaciones')
+        .select('*')
+        .gt('expires_at', nowIso)
+        .order('created_at', { ascending: false });
+
+      if (!error && data) {
+        allPosts = data;
+        renderPosts();
+      }
+    }
+
+    window.renderPosts = () => {
+      const q = (document.getElementById('searchInput').value || '').toLowerCase().trim();
+      const container = document.getElementById('postsList');
+      const filtered = allPosts.filter(p =>
+        !q ||
+        (p.titulo || '').toLowerCase().includes(q) ||
+        (p.descripcion || '').toLowerCase().includes(q) ||
+        (p.telefono || '').toLowerCase().includes(q)
+      );
+
+      if (!filtered.length) {
+        container.innerHTML = '<div class="card"><p class="meta">No hay publicaciones activas por ahora.</p></div>';
+        return;
+      }
+
+      const isAdmin = currentUser && (currentUser.es_admin || isAdminPhone(currentUser.telefono));
+      container.innerHTML = filtered.map(p => {
+        const fotos = Array.isArray(p.fotos) ? p.fotos : [];
+        let galleryHtml = '';
+        if (fotos.length > 0) {
+          const shown = fotos.slice(0, 4);
+          const extra = fotos.length - 4;
+          galleryHtml = `<div class="photos-grid">${
+            shown.map((url, idx) => {
+              if (idx === 3 && extra > 0) {
+                return `<div class="more-badge"><img src="${url}" alt="foto" /><div class="more-overlay">+${extra}</div></div>`;
+              }
+              return `<img src="${url}" alt="foto" loading="lazy" />`;
+            }).join('')
+          }</div>`;
+        }
+
+        const daysLeft = Math.max(1, Math.ceil((new Date(p.expires_at) - Date.now()) / (1000 * 60 * 60 * 24)));
+        const canDelete = isAdmin || (currentUser && currentUser.telefono === p.telefono);
+
+        return `
+          <article class="card">
+            <div style="display:flex;justify-content:space-between;align-items:start;gap:8px;">
+              <h3 style="margin:0;font-size:1.05rem;">${escapeHtml(p.titulo)}</h3>
+              <span class="badge">Vence en ${daysLeft}d</span>
+            </div>
+            <div class="price" style="margin-top:6px;">${Number(p.precio).toLocaleString()} ${escapeHtml(p.moneda)}</div>
+            <p style="margin:8px 0;white-space:pre-line;">${escapeHtml(p.descripcion || '')}</p>
+            ${galleryHtml}
+            <div class="meta">Contacto: <strong>${escapeHtml(p.telefono)}</strong></div>
+            ${canDelete ? `<div class="row-actions" style="margin-top:10px;"><button class="danger" onclick="deletePost('${p.id}')">Eliminar publicación</button></div>` : ''}
+          </article>
+        `;
+      }).join('');
+    };
+
+    window.deletePost = async (id) => {
+      await supabase.from('publicaciones').delete().eq('id', id);
+      loadPosts();
+    };
+
+    async function loadAdminUsers() {
+      const { data } = await supabase.from('usuarios').select('*').order('created_at', { ascending: false });
+      const box = document.getElementById('adminUsersList');
+      if (!data || !data.length) {
+        box.innerHTML = '<p class="meta">Sin usuarios registrados.</p>';
+        return;
+      }
+      box.innerHTML = data.map(u => `
+        <div class="card" style="padding:10px;">
+          <div><strong>Tel:</strong> ${escapeHtml(u.telefono)} · <span class="badge">${escapeHtml(u.estado)}</span></div>
+          ${u.alerta_activa ? `<div class="meta">Alerta: ${escapeHtml(u.alerta_activa)}</div>` : ''}
+          <div class="row-actions" style="margin-top:8px;">
+            <button onclick="setUserStatus('${u.id}', 'aprobado')">Aprobar</button>
+            <button class="warn" onclick="sendUserAlert('${u.id}')">Alertar</button>
+            <button class="danger" onclick="setUserStatus('${u.id}', 'bloqueado')">Expulsar</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    window.setUserStatus = async (id, estado) => {
+      await supabase.from('usuarios').update({ estado }).eq('id', id);
+      loadAdminUsers();
+    };
+
+    window.sendUserAlert = async (id) => {
+      const texto = prompt('Escribe el aviso o advertencia para este usuario:');
+      if (!texto) return;
+      await supabase.from('usuarios').update({ alerta_activa: texto }).eq('id', id);
+      loadAdminUsers();
+    };
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    const saved = localStorage.getItem('rc_user');
+    if (saved) {
+      try { loginSuccess(JSON.parse(saved)); } catch {}
+    }
+  </script>
+</body>
+</html>
