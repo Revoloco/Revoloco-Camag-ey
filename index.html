@@ -484,7 +484,10 @@
           <div><strong>Tel:</strong> ${escapeHtml(u.telefono)} · <span class="badge">${escapeHtml(u.estado)}</span></div>
           ${u.alerta_activa ? `<div class="meta">Alerta: ${escapeHtml(u.alerta_activa)}</div>` : ''}
           <div class="row-actions" style="margin-top:8px;">
-            <button onclick="setUserStatus('${u.id}', 'aprobado')">Aprobar</button>
+          ${u.estado !== 'aprobado' 
+  ? `<button onclick="setUserStatus('${u.id}', 'aprobado')">Aprobar</button>` 
+  : `<button disabled style="background:#9ca3af; color:#ffffff; cursor:default;">✓ Aprobado</button>`
+}
             <button class="warn" onclick="sendUserAlert('${u.id}')">Alertar</button>
             <button class="danger" onclick="setUserStatus('${u.id}', 'bloqueado')">Expulsar</button>
           </div>
